@@ -1,0 +1,45 @@
+services:
+  quobyte-samba:
+    image: localhost/quobyte-samba-ad:latest
+    build: .
+    container_name: quobyte-samba
+    privileged: true
+    devices:
+      - /dev/fuse:/dev/fuse
+    # Samba often works better with host networking for NetBIOS/AD discovery
+    network_mode: host
+    # This dns entry has to point to you active directory server
+    dns:
+      - 43.242.224.36
+    environment:
+      # The registry handle can be a comma seperated list of ip addresses or
+      # a dns entry pointing to all your registries. In case of a dns entry
+      # the dns (active directory server in this case) has to be able to resolve
+      # the registry handle
+      - QUOBYTE_REGISTRY=nw3jbssnoa.myquobyte.net
+      - AD_REALM=CORP.INTERNAL
+      - AD_ADMIN_USER=administrator
+      - AD_ADMIN_PASSWORD=Khemchandra@123##89
+      # if QUOBYTE_VOLUME is not specified then you will have access to all
+      # volumes the in a tenant the host network can access
+      # https://support.quobyte.com/docs/16/latest/multi_tenancy.html#configuring-access-control
+      - QUOBYTE_VOLUME=test-vol
+      # - AD_DOMAIN_SHORT=CORP
+      # - AD_NETBIOS_NAME=QUOBYTE-SAMBA
+      - SAMBA_SHARE_NAME=smb-share
+      # - QUOBYTE_MOUNT_POINT=/quobyte
+      # - QUOBYTE_LOG_LEVEL=INFO
+    volumes:
+      # Persist Samba/Winbind state so we don't need to rejoin AD on every restart
+      # This implies that you have one container like per host since this is
+      # directly mapped into the container from the host.
+      # This defines 2 volumes samba_data and samba_config and how to map it from
+      # the host into the container
+      - samba_data:/var/lib/samba
+      - samba_config:/etc/samba
+    restart: always
+# docker is using the default local driver to make volumes available as
+# described above.
+volumes:
+  samba_data:
+  samba_config:
